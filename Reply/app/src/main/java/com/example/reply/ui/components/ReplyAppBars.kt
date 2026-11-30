@@ -74,10 +74,10 @@ fun ReplyDockedSearchBar(emails: List<Email>, onSearchItemSelected: (Email) -> U
                             prefix = query,
                             ignoreCase = true,
                         ) ||
-                                it.sender.fullName.startsWith(
-                                    prefix = query,
-                                    ignoreCase = true,
-                                )
+                            it.sender.fullName.startsWith(
+                                prefix = query,
+                                ignoreCase = true,
+                            )
                     },
                 )
             }

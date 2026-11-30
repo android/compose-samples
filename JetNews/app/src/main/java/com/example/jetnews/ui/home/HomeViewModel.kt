@@ -50,8 +50,7 @@ sealed interface HomeUiState {
      * This could either be because they are still loading or they failed to load, and we are
      * waiting to reload them.
      */
-    data class NoPosts(override val isLoading: Boolean, override val errorMessages: List<ErrorMessage>) :
-        HomeUiState
+    data class NoPosts(override val isLoading: Boolean, override val errorMessages: List<ErrorMessage>) : HomeUiState
 
     /**
      * There are posts to render, as contained in [postsFeed].

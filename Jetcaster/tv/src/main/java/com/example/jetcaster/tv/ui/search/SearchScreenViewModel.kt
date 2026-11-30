@@ -139,6 +139,5 @@ sealed interface SearchScreenUiState {
     data object Loading : SearchScreenUiState
     data class Ready(val categorySelectionList: CategorySelectionList) : SearchScreenUiState
 
-    data class HasResult(val categorySelectionList: CategorySelectionList, val result: PodcastList) :
-        SearchScreenUiState
+    data class HasResult(val categorySelectionList: CategorySelectionList, val result: PodcastList) : SearchScreenUiState
 }

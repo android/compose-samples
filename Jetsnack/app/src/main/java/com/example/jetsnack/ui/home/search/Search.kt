@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.example.jetsnack.ui.home.search
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
@@ -86,16 +87,19 @@ fun Search(onSnackClick: (Long, String) -> Unit, modifier: Modifier = Modifier, 
             }
             when (state.searchDisplay) {
                 SearchDisplay.Categories -> SearchCategories(state.categories)
+
                 SearchDisplay.Suggestions -> SearchSuggestions(
                     suggestions = state.suggestions,
                     onSuggestionSelect = { suggestion ->
                         state.query.setTextAndPlaceCursorAtEnd(suggestion)
                     },
                 )
+
                 SearchDisplay.Results -> SearchResults(
                     state.searchResults,
                     onSnackClick,
                 )
+
                 SearchDisplay.NoResults -> NoResults(state.query.text.toString())
             }
         }
