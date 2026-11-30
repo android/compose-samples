@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,19 +76,17 @@ fun SearchScreen(
         SearchScreenUiState.Loading -> Loading(modifier = modifier)
 
         is SearchScreenUiState.Ready -> Ready(
-            keyword = s.keyword,
+            keywordState = searchScreenViewModel.keywordState,
             categorySelectionList = s.categorySelectionList,
-            onKeywordInput = searchScreenViewModel::setKeyword,
             onCategorySelected = searchScreenViewModel::addCategoryToSelectedCategoryList,
             onCategoryUnselected = searchScreenViewModel::removeCategoryFromSelectedCategoryList,
             modifier = modifier,
         )
 
         is SearchScreenUiState.HasResult -> HasResult(
-            keyword = s.keyword,
+            keywordState = searchScreenViewModel.keywordState,
             categorySelectionList = s.categorySelectionList,
             podcastList = s.result,
-            onKeywordInput = searchScreenViewModel::setKeyword,
             onCategorySelected = searchScreenViewModel::addCategoryToSelectedCategoryList,
             onCategoryUnselected = searchScreenViewModel::removeCategoryFromSelectedCategoryList,
             onPodcastSelected = onPodcastSelected,
@@ -98,17 +97,15 @@ fun SearchScreen(
 
 @Composable
 private fun Ready(
-    keyword: String,
+    keywordState: TextFieldState,
     categorySelectionList: CategorySelectionList,
-    onKeywordInput: (String) -> Unit,
     onCategorySelected: (CategoryInfo) -> Unit,
     onCategoryUnselected: (CategoryInfo) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Controls(
-        keyword = keyword,
+        keywordState = keywordState,
         categorySelectionList = categorySelectionList,
-        onKeywordInput = onKeywordInput,
         onCategorySelected = onCategorySelected,
         onCategoryUnselected = onCategoryUnselected,
         modifier = modifier,
@@ -118,10 +115,9 @@ private fun Ready(
 
 @Composable
 private fun HasResult(
-    keyword: String,
+    keywordState: TextFieldState,
     categorySelectionList: CategorySelectionList,
     podcastList: PodcastList,
-    onKeywordInput: (String) -> Unit,
     onCategorySelected: (CategoryInfo) -> Unit,
     onCategoryUnselected: (CategoryInfo) -> Unit,
     onPodcastSelected: (PodcastInfo) -> Unit,
@@ -132,9 +128,8 @@ private fun HasResult(
         onPodcastSelected = onPodcastSelected,
         header = {
             Controls(
-                keyword = keyword,
+                keywordState = keywordState,
                 categorySelectionList = categorySelectionList,
-                onKeywordInput = onKeywordInput,
                 onCategorySelected = onCategorySelected,
                 onCategoryUnselected = onCategoryUnselected,
             )
@@ -146,9 +141,8 @@ private fun HasResult(
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Controls(
-    keyword: String,
+    keywordState: TextFieldState,
     categorySelectionList: CategorySelectionList,
-    onKeywordInput: (String) -> Unit,
     onCategorySelected: (CategoryInfo) -> Unit,
     onCategoryUnselected: (CategoryInfo) -> Unit,
     modifier: Modifier = Modifier,
@@ -166,8 +160,7 @@ private fun Controls(
         modifier = modifier,
     ) {
         KeywordInput(
-            keyword = keyword,
-            onKeywordInput = onKeywordInput,
+            keywordState = keywordState,
         )
         CategorySelection(
             categorySelectionList = categorySelectionList,
@@ -181,19 +174,18 @@ private fun Controls(
 }
 
 @Composable
-private fun KeywordInput(keyword: String, onKeywordInput: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun KeywordInput(keywordState: TextFieldState, modifier: Modifier = Modifier) {
     val textStyle = MaterialTheme.typography.bodyMedium.copy(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurfaceVariant)
     BasicTextField(
-        value = keyword,
-        onValueChange = onKeywordInput,
+        state = keywordState,
         textStyle = textStyle,
         cursorBrush = cursorBrush,
         modifier = modifier,
         keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next),
-        decorationBox = { innerTextField ->
+        decorator = { innerTextField ->
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
