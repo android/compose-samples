@@ -39,8 +39,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,10 +71,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -97,7 +98,6 @@ import com.example.jetnews.deeplink.util.DeepLinkPattern
 import com.example.jetnews.model.Post
 import com.example.jetnews.model.PostsFeed
 import com.example.jetnews.ui.components.JetnewsSnackbarHost
-import com.example.jetnews.ui.modifiers.interceptKey
 import com.example.jetnews.ui.navigation.ListDetailScene
 import com.example.jetnews.ui.theme.JetnewsTheme
 import kotlinx.coroutines.runBlocking
@@ -178,8 +178,7 @@ fun HomeScreen(
         openDrawer = openDrawer,
         homeListLazyListState = rememberLazyListState(),
         snackbarHostState = snackbarHostState,
-        onSearchInputChanged = { homeViewModel.onSearchInputChanged(it) },
-        searchInput = uiState.searchInput,
+        searchInputState = homeViewModel.searchInputState,
     )
 }
 
@@ -198,8 +197,7 @@ fun HomeFeedScreen(
     homeListLazyListState: LazyListState,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    searchInput: String = "",
-    onSearchInputChanged: (String) -> Unit,
+    searchInputState: TextFieldState = rememberTextFieldState(),
 ) {
     HomeScreenWithList(
         uiState = uiState,
@@ -219,8 +217,7 @@ fun HomeFeedScreen(
             contentPadding = contentPadding,
             modifier = contentModifier,
             state = homeListLazyListState,
-            searchInput = searchInput,
-            onSearchInputChanged = onSearchInputChanged,
+            searchInputState = searchInputState,
         )
     }
 }
@@ -390,8 +387,7 @@ private fun LoadingContent(
  * @param modifier modifier for the root element
  * @param contentPadding the padding to apply to the content
  * @param state the state object to be used to control or observe the list's state
- * @param searchInput (state) the search input
- * @param onSearchInputChanged (event) request that the search input changed
+ * @param searchInputState (state) the search input state
  */
 @Composable
 private fun PostList(
@@ -403,8 +399,7 @@ private fun PostList(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     state: LazyListState = rememberLazyListState(),
-    searchInput: String = "",
-    onSearchInputChanged: (String) -> Unit,
+    searchInputState: TextFieldState = rememberTextFieldState(),
 ) {
     LazyColumn(
         modifier = modifier,
@@ -415,8 +410,7 @@ private fun PostList(
             item {
                 HomeSearch(
                     Modifier.padding(horizontal = 16.dp),
-                    searchInput = searchInput,
-                    onSearchInputChanged = onSearchInputChanged,
+                    searchInputState = searchInputState,
                 )
             }
         }
@@ -569,43 +563,33 @@ private fun PostListDivider() {
 /**
  * Expanded search UI - includes support for enter-to-send on the search field
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun HomeSearch(modifier: Modifier = Modifier, searchInput: String = "", onSearchInputChanged: (String) -> Unit) {
+private fun HomeSearch(modifier: Modifier = Modifier, searchInputState: TextFieldState = rememberTextFieldState()) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     OutlinedTextField(
-        value = searchInput,
-        onValueChange = onSearchInputChanged,
+        state = searchInputState,
         placeholder = { Text(stringResource(R.string.home_search)) },
         leadingIcon = { Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null) },
-        modifier = modifier
-            .fillMaxWidth()
-            .interceptKey(Key.Enter) {
-                // submit a search query when Enter is pressed
-                submitSearch(onSearchInputChanged, context)
-                keyboardController?.hide()
-                focusManager.clearFocus(force = true)
-            },
-        singleLine = true,
+        modifier = modifier.fillMaxWidth(),
+        lineLimits = TextFieldLineLimits.SingleLine,
         // keyboardOptions change the newline key to a search key on the soft keyboard
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        // keyboardActions submits the search query when the search key is pressed
-        keyboardActions = KeyboardActions(
-            onSearch = {
-                submitSearch(onSearchInputChanged, context)
-                keyboardController?.hide()
-            },
-        ),
+        // onKeyboardAction submits the search query when the search or Enter key is pressed
+        onKeyboardAction = {
+            submitSearch(searchInputState, context)
+            keyboardController?.hide()
+            focusManager.clearFocus(force = true)
+        },
     )
 }
 
 /**
  * Stub helper function to submit a user's search query
  */
-private fun submitSearch(onSearchInputChanged: (String) -> Unit, context: Context) {
-    onSearchInputChanged("")
+private fun submitSearch(searchInputState: TextFieldState, context: Context) {
+    searchInputState.clearText()
     Toast.makeText(
         context,
         "Search is not yet implemented",
@@ -679,7 +663,6 @@ fun PreviewHomeListDrawerScreen() {
                 favorites = emptySet(),
                 isLoading = false,
                 errorMessages = emptyList(),
-                searchInput = "",
             ),
             showTopAppBar = false,
             onToggleFavorite = {},
@@ -689,7 +672,6 @@ fun PreviewHomeListDrawerScreen() {
             openDrawer = {},
             homeListLazyListState = rememberLazyListState(),
             snackbarHostState = SnackbarHostState(),
-            onSearchInputChanged = {},
         )
     }
 }
@@ -713,7 +695,6 @@ fun PreviewHomeListNavRailScreen() {
                 favorites = emptySet(),
                 isLoading = false,
                 errorMessages = emptyList(),
-                searchInput = "",
             ),
             showTopAppBar = true,
             onToggleFavorite = {},
@@ -723,7 +704,6 @@ fun PreviewHomeListNavRailScreen() {
             openDrawer = {},
             homeListLazyListState = rememberLazyListState(),
             snackbarHostState = SnackbarHostState(),
-            onSearchInputChanged = {},
         )
     }
 }

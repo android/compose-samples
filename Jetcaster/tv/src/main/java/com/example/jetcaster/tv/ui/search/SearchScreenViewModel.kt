@@ -16,6 +16,8 @@
 
 package com.example.jetcaster.tv.ui.search
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jetcaster.core.data.repository.CategoryStore
@@ -45,7 +47,8 @@ class SearchScreenViewModel @Inject constructor(
     categoryStore: CategoryStore,
 ) : ViewModel() {
 
-    private val keywordFlow = MutableStateFlow("")
+    val keywordState = TextFieldState()
+    private val keywordFlow = snapshotFlow { keywordState.text.toString() }
     private val selectedCategoryListFlow = MutableStateFlow<List<CategoryInfo>>(emptyList())
 
     private val categoryInfoListFlow =
@@ -88,24 +91,19 @@ class SearchScreenViewModel @Inject constructor(
 
     val uiStateFlow =
         combine(
-            keywordFlow,
             categorySelectionFlow,
             searchResultFlow,
-        ) { keyword, categorySelection, result ->
+        ) { categorySelection, result ->
             val podcastList = result.map { it.asExternalModel() }
             when {
-                result.isEmpty() -> SearchScreenUiState.Ready(keyword, categorySelection)
-                else -> SearchScreenUiState.HasResult(keyword, categorySelection, podcastList)
+                result.isEmpty() -> SearchScreenUiState.Ready(categorySelection)
+                else -> SearchScreenUiState.HasResult(categorySelection, podcastList)
             }
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             SearchScreenUiState.Loading,
         )
-
-    fun setKeyword(keyword: String) {
-        keywordFlow.value = keyword
-    }
 
     fun addCategoryToSelectedCategoryList(category: CategoryInfo) {
         val list = selectedCategoryListFlow.value
@@ -139,8 +137,7 @@ private data class SearchCondition(val keyword: String, val selectedCategories: 
 
 sealed interface SearchScreenUiState {
     data object Loading : SearchScreenUiState
-    data class Ready(val keyword: String, val categorySelectionList: CategorySelectionList) : SearchScreenUiState
+    data class Ready(val categorySelectionList: CategorySelectionList) : SearchScreenUiState
 
-    data class HasResult(val keyword: String, val categorySelectionList: CategorySelectionList, val result: PodcastList) :
-        SearchScreenUiState
+    data class HasResult(val categorySelectionList: CategorySelectionList, val result: PodcastList) : SearchScreenUiState
 }

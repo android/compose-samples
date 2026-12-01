@@ -15,7 +15,6 @@
  */
 
 package com.example.jetsnack.ui.home.search
-
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,12 +46,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.jetsnack.R
@@ -61,7 +64,7 @@ import com.example.jetsnack.model.SnackRepo
 import com.example.jetsnack.ui.components.JetsnackDivider
 import com.example.jetsnack.ui.components.JetsnackSurface
 import com.example.jetsnack.ui.theme.JetsnackTheme
-
+import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun Search(onSnackClick: (Long, String) -> Unit, modifier: Modifier = Modifier, state: SearchState = rememberSearchState()) {
     JetsnackSurface(modifier = modifier.fillMaxSize()) {
@@ -69,18 +72,18 @@ fun Search(onSnackClick: (Long, String) -> Unit, modifier: Modifier = Modifier, 
             Spacer(modifier = Modifier.statusBarsPadding())
             SearchBar(
                 query = state.query,
-                onQueryChange = { state.query = it },
                 searchFocused = state.focused,
                 onSearchFocusChange = { state.focused = it },
-                onClearQuery = { state.query = TextFieldValue("") },
+                onClearQuery = { state.query.clearText() },
                 searching = state.searching,
             )
             JetsnackDivider()
-
-            LaunchedEffect(state.query.text) {
-                state.searching = true
-                state.searchResults = SearchRepo.search(state.query.text)
-                state.searching = false
+            LaunchedEffect(state.query) {
+                snapshotFlow { state.query.text.toString() }.collectLatest { query ->
+                    state.searching = true
+                    state.searchResults = SearchRepo.search(query)
+                    state.searching = false
+                }
             }
             when (state.searchDisplay) {
                 SearchDisplay.Categories -> SearchCategories(state.categories)
@@ -88,7 +91,7 @@ fun Search(onSnackClick: (Long, String) -> Unit, modifier: Modifier = Modifier, 
                 SearchDisplay.Suggestions -> SearchSuggestions(
                     suggestions = state.suggestions,
                     onSuggestionSelect = { suggestion ->
-                        state.query = TextFieldValue(suggestion)
+                        state.query.setTextAndPlaceCursorAtEnd(suggestion)
                     },
                 )
 
@@ -97,22 +100,20 @@ fun Search(onSnackClick: (Long, String) -> Unit, modifier: Modifier = Modifier, 
                     onSnackClick,
                 )
 
-                SearchDisplay.NoResults -> NoResults(state.query.text)
+                SearchDisplay.NoResults -> NoResults(state.query.text.toString())
             }
         }
     }
 }
-
 enum class SearchDisplay {
     Categories,
     Suggestions,
     Results,
     NoResults,
 }
-
 @Composable
 private fun rememberSearchState(
-    query: TextFieldValue = TextFieldValue(""),
+    query: TextFieldState = rememberTextFieldState(),
     focused: Boolean = false,
     searching: Boolean = false,
     categories: List<SearchCategoryCollection> = SearchRepo.getCategories(),
@@ -120,7 +121,7 @@ private fun rememberSearchState(
     filters: List<Filter> = SnackRepo.getFilters(),
     searchResults: List<Snack> = emptyList(),
 ): SearchState {
-    return remember {
+    return remember(query) {
         SearchState(
             query = query,
             focused = focused,
@@ -132,10 +133,9 @@ private fun rememberSearchState(
         )
     }
 }
-
 @Stable
 class SearchState(
-    query: TextFieldValue,
+    val query: TextFieldState,
     focused: Boolean,
     searching: Boolean,
     categories: List<SearchCategoryCollection>,
@@ -143,7 +143,6 @@ class SearchState(
     filters: List<Filter>,
     searchResults: List<Snack>,
 ) {
-    var query by mutableStateOf(query)
     var focused by mutableStateOf(focused)
     var searching by mutableStateOf(searching)
     var categories by mutableStateOf(categories)
@@ -158,11 +157,9 @@ class SearchState(
             else -> SearchDisplay.Results
         }
 }
-
 @Composable
 private fun SearchBar(
-    query: TextFieldValue,
-    onQueryChange: (TextFieldValue) -> Unit,
+    query: TextFieldState,
     searchFocused: Boolean,
     onSearchFocusChange: (Boolean) -> Unit,
     onClearQuery: () -> Unit,
@@ -198,8 +195,7 @@ private fun SearchBar(
                     }
                 }
                 BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                    state = query,
                     modifier = Modifier
                         .weight(1f)
                         .onFocusChanged {
@@ -220,9 +216,7 @@ private fun SearchBar(
         }
     }
 }
-
 private val IconSize = 48.dp
-
 @Composable
 private fun SearchHint() {
     Row(
@@ -243,7 +237,6 @@ private fun SearchHint() {
         )
     }
 }
-
 @Preview("default")
 @Preview("dark theme", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview("large font", fontScale = 2f)
@@ -252,8 +245,7 @@ private fun SearchBarPreview() {
     JetsnackTheme {
         JetsnackSurface {
             SearchBar(
-                query = TextFieldValue(""),
-                onQueryChange = { },
+                query = rememberTextFieldState(),
                 searchFocused = false,
                 onSearchFocusChange = { },
                 onClearQuery = { },

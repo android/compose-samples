@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,13 +71,12 @@ import androidx.compose.material3.adaptive.occludingVerticalHingeBounds
 import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -297,12 +297,10 @@ private fun HomeScreenReady(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeAppBar(isExpanded: Boolean, modifier: Modifier = Modifier) {
-    var queryText by remember {
-        mutableStateOf("")
-    }
+    val textFieldState = rememberTextFieldState()
+    val searchBarState = rememberSearchBarState()
     Row(
         horizontalArrangement = Arrangement.End,
         modifier = modifier
@@ -311,13 +309,12 @@ private fun HomeAppBar(isExpanded: Boolean, modifier: Modifier = Modifier) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         SearchBar(
+            state = searchBarState,
             inputField = {
                 SearchBarDefaults.InputField(
-                    query = queryText,
-                    onQueryChange = { queryText = it },
+                    textFieldState = textFieldState,
+                    searchBarState = searchBarState,
                     onSearch = {},
-                    expanded = false,
-                    onExpandedChange = {},
                     enabled = true,
                     placeholder = {
                         Text(stringResource(id = R.string.search_for_a_podcast))
@@ -338,9 +335,7 @@ private fun HomeAppBar(isExpanded: Boolean, modifier: Modifier = Modifier) {
                     modifier = if (isExpanded) Modifier.fillMaxWidth() else Modifier,
                 )
             },
-            expanded = false,
-            onExpandedChange = {},
-        ) {}
+        )
     }
 }
 

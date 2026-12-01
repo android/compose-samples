@@ -54,7 +54,6 @@ class HomeScreenTests {
                     uiState = HomeUiState.NoPosts(
                         isLoading = false,
                         errorMessages = listOf(ErrorMessage(0L, R.string.load_error)),
-                        searchInput = "",
                     ),
                     showTopAppBar = false,
                     onToggleFavorite = {},
@@ -64,7 +63,6 @@ class HomeScreenTests {
                     openDrawer = {},
                     homeListLazyListState = rememberLazyListState(),
                     snackbarHostState = snackbarHostState,
-                    onSearchInputChanged = {},
                 )
             }
         }

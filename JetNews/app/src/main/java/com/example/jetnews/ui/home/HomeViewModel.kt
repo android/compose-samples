@@ -16,6 +16,7 @@
 
 package com.example.jetnews.ui.home
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -42,7 +43,6 @@ sealed interface HomeUiState {
 
     val isLoading: Boolean
     val errorMessages: List<ErrorMessage>
-    val searchInput: String
 
     /**
      * There are no posts to render.
@@ -50,8 +50,7 @@ sealed interface HomeUiState {
      * This could either be because they are still loading or they failed to load, and we are
      * waiting to reload them.
      */
-    data class NoPosts(override val isLoading: Boolean, override val errorMessages: List<ErrorMessage>, override val searchInput: String) :
-        HomeUiState
+    data class NoPosts(override val isLoading: Boolean, override val errorMessages: List<ErrorMessage>) : HomeUiState
 
     /**
      * There are posts to render, as contained in [postsFeed].
@@ -61,7 +60,6 @@ sealed interface HomeUiState {
         val favorites: Set<String>,
         override val isLoading: Boolean,
         override val errorMessages: List<ErrorMessage>,
-        override val searchInput: String,
     ) : HomeUiState
 }
 
@@ -73,7 +71,6 @@ private data class HomeViewModelState(
     val favorites: Set<String> = emptySet(),
     val isLoading: Boolean = false,
     val errorMessages: List<ErrorMessage> = emptyList(),
-    val searchInput: String = "",
 ) {
 
     /**
@@ -84,7 +81,6 @@ private data class HomeViewModelState(
         HomeUiState.NoPosts(
             isLoading = isLoading,
             errorMessages = errorMessages,
-            searchInput = searchInput,
         )
     } else {
         HomeUiState.HasPosts(
@@ -92,7 +88,6 @@ private data class HomeViewModelState(
             favorites = favorites,
             isLoading = isLoading,
             errorMessages = errorMessages,
-            searchInput = searchInput,
         )
     }
 }
@@ -101,6 +96,8 @@ private data class HomeViewModelState(
  * ViewModel that handles the business logic of the Home screen
  */
 class HomeViewModel(private val postsRepository: PostsRepository) : ViewModel() {
+
+    val searchInputState = TextFieldState()
 
     private val viewModelState = MutableStateFlow(
         HomeViewModelState(
@@ -169,15 +166,6 @@ class HomeViewModel(private val postsRepository: PostsRepository) : ViewModel() 
         viewModelState.update { currentUiState ->
             val errorMessages = currentUiState.errorMessages.filterNot { it.id == errorId }
             currentUiState.copy(errorMessages = errorMessages)
-        }
-    }
-
-    /**
-     * Notify that the user updated the search query
-     */
-    fun onSearchInputChanged(searchInput: String) {
-        viewModelState.update {
-            it.copy(searchInput = searchInput)
         }
     }
 
