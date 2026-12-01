@@ -92,6 +92,7 @@ jobs:
     - name: Run Jetpack Compose Performance Skill
       if: steps.context.outputs.file_count != '0'
       id: gemini_review
+      continue-on-error: true
       uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
       env:
         GEMINI_CLI_TRUST_WORKSPACE: 'true'
@@ -131,8 +132,29 @@ jobs:
              - For each finding in the changed code, include the file path, line numbers, rule category, why it impacts Compose performance, and a concrete Kotlin `suggestion` or code snippet showing the recommended fix.
              - If the newly introduced or modified code follows Jetpack Compose performance best practices (or does not contain Jetpack Compose code), state clearly under the heading that no Jetpack Compose performance issues were found in the changed code.
 
+    - name: Check Gemini Review Failure
+      if: steps.gemini_review.outcome == 'failure'
+      env:
+        GEMINI_ERROR: ${{ steps.gemini_review.outputs.error }}
+      run: |
+        set -euo pipefail
+        ERROR_TAIL="${GEMINI_ERROR:-}"
+        if [[ -f gemini-artifacts/stderr.log ]]; then
+          ERROR_TAIL+=$'\n'"$(tail -n 60 gemini-artifacts/stderr.log)"
+        fi
+        if grep -Eiq '(experiencing high demand|model is overloaded|service unavailable|RetryableQuotaError|TypeError: fetch failed|"(code|status)"[[:space:]]*:[[:space:]]*(503|429)|\b(HTTP|code|status)\b[[:space:]:=]+(503|429)\b)' <<< "${ERROR_TAIL}" \
+          || grep -Eq '\b(UNAVAILABLE|RESOURCE_EXHAUSTED)\b' <<< "${ERROR_TAIL}"; then
+          echo "::warning::Skipping Compose performance review due to transient Gemini API high demand / unavailability."
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            echo "⚠️ Skipped Jetpack Compose performance review due to transient Gemini API high demand / unavailability." >> "${GITHUB_STEP_SUMMARY}"
+          fi
+          exit 0
+        fi
+        echo "::error::Jetpack Compose performance review failed with a non-transient error."
+        exit 1
+
     - name: Post Findings on Pull Request
-      if: steps.context.outputs.file_count != '0' && steps.context.outputs.pr_number != '' && steps.gemini_review.outputs.summary != ''
+      if: steps.context.outputs.file_count != '0' && steps.context.outputs.pr_number != '' && steps.gemini_review.outcome == 'success' && steps.gemini_review.outputs.summary != ''
       env:
         GH_TOKEN: ${{ secrets.PAT || github.token }}
         PR_NUMBER: ${{ steps.context.outputs.pr_number }}
