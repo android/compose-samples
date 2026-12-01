@@ -69,7 +69,7 @@ fun ReplyDockedSearchBar(emails: List<Email>, onSearchItemSelected: (Email) -> U
             } else {
                 emails.filter {
                     it.subject.startsWith(prefix = query, ignoreCase = true) ||
-                            it.sender.fullName.startsWith(prefix = query, ignoreCase = true)
+                        it.sender.fullName.startsWith(prefix = query, ignoreCase = true)
                 }
             }
         }
