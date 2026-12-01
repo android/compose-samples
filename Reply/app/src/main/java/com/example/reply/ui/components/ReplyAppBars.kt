@@ -43,11 +43,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -62,24 +61,16 @@ fun ReplyDockedSearchBar(emails: List<Email>, onSearchItemSelected: (Email) -> U
     val textFieldState = rememberTextFieldState()
     val searchBarState = rememberSearchBarState()
     val scope = rememberCoroutineScope()
-    val searchResults = remember { mutableStateListOf<Email>() }
-
-    LaunchedEffect(textFieldState, emails) {
-        snapshotFlow { textFieldState.text.toString() }.collect { query ->
-            searchResults.clear()
-            if (query.isNotEmpty()) {
-                searchResults.addAll(
-                    emails.filter {
-                        it.subject.startsWith(
-                            prefix = query,
-                            ignoreCase = true,
-                        ) ||
-                            it.sender.fullName.startsWith(
-                                prefix = query,
-                                ignoreCase = true,
-                            )
-                    },
-                )
+    val searchResults by remember(emails) {
+        derivedStateOf {
+            val query = textFieldState.text.toString()
+            if (query.isEmpty()) {
+                emptyList()
+            } else {
+                emails.filter {
+                    it.subject.startsWith(prefix = query, ignoreCase = true) ||
+                            it.sender.fullName.startsWith(prefix = query, ignoreCase = true)
+                }
             }
         }
     }
@@ -138,7 +129,11 @@ fun ReplyDockedSearchBar(emails: List<Email>, onSearchItemSelected: (Email) -> U
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                items(items = searchResults, key = { it.id }) { email ->
+                items(
+                    items = searchResults,
+                    key = { it.id },
+                    contentType = { "email" },
+                ) { email ->
                     ListItem(
                         headlineContent = { Text(email.subject) },
                         supportingContent = { Text(email.sender.fullName) },

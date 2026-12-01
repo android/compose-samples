@@ -71,10 +71,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -100,7 +98,6 @@ import com.example.jetnews.deeplink.util.DeepLinkPattern
 import com.example.jetnews.model.Post
 import com.example.jetnews.model.PostsFeed
 import com.example.jetnews.ui.components.JetnewsSnackbarHost
-import com.example.jetnews.ui.modifiers.interceptKey
 import com.example.jetnews.ui.navigation.ListDetailScene
 import com.example.jetnews.ui.theme.JetnewsTheme
 import kotlinx.coroutines.runBlocking
@@ -566,7 +563,6 @@ private fun PostListDivider() {
 /**
  * Expanded search UI - includes support for enter-to-send on the search field
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun HomeSearch(modifier: Modifier = Modifier, searchInputState: TextFieldState = rememberTextFieldState()) {
     val context = LocalContext.current
@@ -576,21 +572,15 @@ private fun HomeSearch(modifier: Modifier = Modifier, searchInputState: TextFiel
         state = searchInputState,
         placeholder = { Text(stringResource(R.string.home_search)) },
         leadingIcon = { Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null) },
-        modifier = modifier
-            .fillMaxWidth()
-            .interceptKey(Key.Enter) {
-                // submit a search query when Enter is pressed
-                submitSearch(searchInputState, context)
-                keyboardController?.hide()
-                focusManager.clearFocus(force = true)
-            },
+        modifier = modifier.fillMaxWidth(),
         lineLimits = TextFieldLineLimits.SingleLine,
         // keyboardOptions change the newline key to a search key on the soft keyboard
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        // onKeyboardAction submits the search query when the search key is pressed
+        // onKeyboardAction submits the search query when the search or Enter key is pressed
         onKeyboardAction = {
             submitSearch(searchInputState, context)
             keyboardController?.hide()
+            focusManager.clearFocus(force = true)
         },
     )
 }
