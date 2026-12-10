@@ -14,6 +14,17 @@
   -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Declare XR spatial software feature as optional so the app can run on Android XR devices
+         (including wired XR glasses like XREAL Project Aura) as well as standard phones and tablets. -->
+    <uses-feature
+        android:name="android.software.xr.api.spatial"
+        android:required="false" />
+
+    <!-- App widgets are not supported on XR headsets and glasses devices; declare optional so it does not block installation -->
+    <uses-feature
+        android:name="android.software.app_widgets"
+        android:required="false" />
+
     <application
         android:name=".JetnewsApplication"
         android:allowBackup="true"
@@ -22,6 +33,11 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Jetnews">
+
+        <!-- Specify default launch mode in Full Space for Android XR headsets & wired glasses (e.g. XREAL Aura) -->
+        <property
+            android:name="android.window.PROPERTY_XR_ACTIVITY_START_MODE"
+            android:value="XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED" />
 
         <!-- adjustResize ensures that the main window resizes to make room for the soft keyboard-->
         <activity

@@ -28,6 +28,7 @@ androidx-tv-foundation = "1.0.0"
 androidx-tv-material = "1.1.0"
 androidx-wear-compose = "1.7.2"
 androidx-window = "1.5.1"
+androidx-xr-compose = "1.0.0-beta01"
 androidxHiltNavigationCompose = "1.4.0"
 androix-test-uiautomator = "2.4.1"
 coil = "2.7.0"
@@ -111,6 +112,7 @@ androidx-navigation-fragment = { module = "androidx.navigation:navigation-fragme
 androidx-navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "androidx-navigation" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "androidx-navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidx-navigation3" }
+androidx-xr-compose = { module = "androidx.xr.compose:compose", version.ref = "androidx-xr-compose" }
 androidx-palette = { module = "androidx.palette:palette", version.ref = "androidx-palette" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }

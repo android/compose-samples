@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -94,6 +95,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
+
+@Serializable
+data class PostScrollPosition(val index: Int = 0, val offset: Int = 0)
 
 @Serializable
 data class PostKey(val postId: String) : DeepLinkKey {
@@ -144,10 +148,27 @@ fun PostScreen(
     } else {
         val post = uiState.post
         if (post != null) {
+            var scrollPosition by rememberSerializable(post.id) {
+                mutableStateOf(
+                    PostScrollPosition(
+                        uiState.initialFirstVisibleItemIndex,
+                        uiState.initialFirstVisibleItemScrollOffset,
+                    ),
+                )
+            }
+
             val lazyListState = rememberLazyListState(
-                initialFirstVisibleItemIndex = uiState.initialFirstVisibleItemIndex,
-                initialFirstVisibleItemScrollOffset = uiState.initialFirstVisibleItemScrollOffset,
+                initialFirstVisibleItemIndex = scrollPosition.index,
+                initialFirstVisibleItemScrollOffset = scrollPosition.offset,
             )
+
+            LaunchedEffect(post.id) {
+                if (lazyListState.firstVisibleItemIndex != scrollPosition.index ||
+                    lazyListState.firstVisibleItemScrollOffset != scrollPosition.offset
+                ) {
+                    lazyListState.scrollToItem(scrollPosition.index, scrollPosition.offset)
+                }
+            }
 
             LaunchedEffect(lazyListState) {
                 snapshotFlow {
@@ -158,6 +179,7 @@ fun PostScreen(
                 }
                     .debounce(50)
                     .collectLatest { (index, offset) ->
+                        scrollPosition = PostScrollPosition(index, offset)
                         onScroll(index, offset)
                     }
             }

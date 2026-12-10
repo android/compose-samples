@@ -90,6 +90,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.xr.compose.platform.LocalSpatialCapabilities
+import androidx.xr.compose.spatial.Subspace
+import androidx.xr.compose.subspace.SpatialPanel
+import androidx.xr.compose.subspace.SpatialRow
+import androidx.xr.compose.subspace.layout.SpatialArrangement
+import androidx.xr.compose.subspace.layout.SpatialRoundedCornerShape
+import androidx.xr.compose.subspace.layout.SubspaceModifier
+import androidx.xr.compose.subspace.layout.MovePolicy
+import androidx.xr.compose.subspace.layout.fillMaxHeight
+import androidx.xr.compose.subspace.layout.height
+import androidx.xr.compose.subspace.layout.movable
+import androidx.xr.compose.subspace.layout.offset
+import androidx.xr.compose.subspace.layout.resizable
+import androidx.xr.compose.subspace.layout.width
 import com.example.jetnews.R
 import com.example.jetnews.data.Result
 import com.example.jetnews.data.posts.PostsRepository
@@ -99,6 +116,8 @@ import com.example.jetnews.model.Post
 import com.example.jetnews.model.PostsFeed
 import com.example.jetnews.ui.components.JetnewsSnackbarHost
 import com.example.jetnews.ui.navigation.ListDetailScene
+import com.example.jetnews.ui.post.PostScreen
+import com.example.jetnews.ui.post.PostViewModel
 import com.example.jetnews.ui.theme.JetnewsTheme
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
@@ -139,6 +158,7 @@ fun EntryProviderScope<NavKey>.homeEntry(
 
         HomeScreen(
             homeViewModel = homeViewModel,
+            postsRepository = postsRepository,
             isExpandedScreen = isExpandedScreen(),
             openDrawer = openDrawer,
             navigateToPost = navigateToPost,
@@ -152,6 +172,7 @@ fun EntryProviderScope<NavKey>.homeEntry(
  * Note: AAC ViewModels don't work with Compose Previews currently.
  *
  * @param homeViewModel ViewModel that handles the business logic of this screen
+ * @param postsRepository Repository for loading post details
  * @param isExpandedScreen (state) whether the screen is expanded
  * @param openDrawer (event) request opening the app drawer
  * @param navigateToPost (event) request navigation to Post screen
@@ -163,23 +184,121 @@ fun HomeScreen(
     isExpandedScreen: Boolean,
     openDrawer: () -> Unit,
     navigateToPost: (String) -> Unit,
+    postsRepository: PostsRepository? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    // UiState of the HomeScreen
-    val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val isSpatialUiEnabled = LocalSpatialCapabilities.current.isSpatialUiEnabled
+    if (isSpatialUiEnabled && postsRepository != null) {
+        HomeScreenSpatial(
+            homeViewModel = homeViewModel,
+            postsRepository = postsRepository,
+            openDrawer = openDrawer,
+            snackbarHostState = snackbarHostState,
+        )
+    } else {
+        // UiState of the HomeScreen
+        val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
-    HomeFeedScreen(
-        uiState = uiState,
-        showTopAppBar = !isExpandedScreen,
-        onToggleFavorite = { homeViewModel.toggleFavourite(it) },
-        onSelectPost = { navigateToPost(it) },
-        onRefreshPosts = { homeViewModel.refreshPosts() },
-        onErrorDismiss = { homeViewModel.errorShown(it) },
-        openDrawer = openDrawer,
-        homeListLazyListState = rememberLazyListState(),
-        snackbarHostState = snackbarHostState,
-        searchInputState = homeViewModel.searchInputState,
-    )
+        HomeFeedScreen(
+            uiState = uiState,
+            showTopAppBar = !isExpandedScreen,
+            onToggleFavorite = { homeViewModel.toggleFavourite(it) },
+            onSelectPost = { navigateToPost(it) },
+            onRefreshPosts = { homeViewModel.refreshPosts() },
+            onErrorDismiss = { homeViewModel.errorShown(it) },
+            openDrawer = openDrawer,
+            homeListLazyListState = rememberLazyListState(),
+            snackbarHostState = snackbarHostState,
+            searchInputState = homeViewModel.searchInputState,
+        )
+    }
+}
+
+/**
+ * Spatial layout for Android XR headsets & wired glasses (e.g. XREAL Aura):
+ * Displays the article feed and selected article side-by-side in two separate floating panels
+ * that users can reposition independently in 3D space with [SubspaceModifier.movable] and [MovePolicy.system()].
+ */
+@Composable
+private fun HomeScreenSpatial(
+    homeViewModel: HomeViewModel,
+    postsRepository: PostsRepository,
+    openDrawer: () -> Unit,
+    snackbarHostState: SnackbarHostState,
+) {
+    val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    var selectedPostId by remember(uiState) {
+        mutableStateOf(
+            (uiState as? HomeUiState.HasPosts)?.postsFeed?.highlightedPost?.id,
+        )
+    }
+
+    Subspace {
+        // Panel 1: Article feed panel, placed at an initial offset in 3D space and independently movable/resizable
+        SpatialPanel(
+            SubspaceModifier
+                .offset(x = if (selectedPostId != null) (-350).dp else 0.dp)
+                .width(420.dp)
+                .height(824.dp)
+                .movable(movePolicy = MovePolicy.system())
+                .resizable(),
+            shape = SpatialRoundedCornerShape(CornerSize(32.dp)),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                HomeFeedScreen(
+                    uiState = uiState,
+                    showTopAppBar = true,
+                    onToggleFavorite = { homeViewModel.toggleFavourite(it) },
+                    onSelectPost = { selectedPostId = it },
+                    onRefreshPosts = { homeViewModel.refreshPosts() },
+                    onErrorDismiss = { homeViewModel.errorShown(it) },
+                    openDrawer = openDrawer,
+                    homeListLazyListState = rememberLazyListState(),
+                    snackbarHostState = snackbarHostState,
+                    searchInputState = homeViewModel.searchInputState,
+                )
+            }
+        }
+
+        // Panel 2: Article detail panel, placed side-by-side at an initial offset in 3D space
+        // and independently movable/resizable so users can reposition it anywhere in 3D space.
+        if (selectedPostId != null) {
+            val currentPostId = selectedPostId!!
+            val postViewModel: PostViewModel = viewModel(
+                factory = PostViewModel.provideFactory(postsRepository, currentPostId),
+                key = currentPostId,
+            )
+            val postUiState by postViewModel.uiState.collectAsStateWithLifecycle()
+
+            SpatialPanel(
+                SubspaceModifier
+                    .offset(x = 350.dp)
+                    .width(820.dp)
+                    .height(824.dp)
+                    .movable(movePolicy = MovePolicy.system())
+                    .resizable(),
+                shape = SpatialRoundedCornerShape(CornerSize(32.dp)),
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.background,
+                ) {
+                    PostScreen(
+                        uiState = postUiState,
+                        isExpandedScreen = true,
+                        onBack = { selectedPostId = null },
+                        onToggleFavorite = postViewModel::toggleFavorite,
+                        onScroll = postViewModel::onScroll,
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**

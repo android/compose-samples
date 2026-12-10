@@ -125,6 +125,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.window)
+    implementation(libs.androidx.xr.compose)
 
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.core)

@@ -36,6 +36,12 @@ import com.example.jetnews.ui.navigation.Navigator
 import com.example.jetnews.ui.navigation.PopUpTo
 import com.example.jetnews.ui.navigation.rememberNavigationState
 import com.example.jetnews.ui.theme.JetnewsTheme
+import androidx.xr.compose.platform.LocalSession
+import androidx.xr.compose.platform.LocalSpatialCapabilities
+import androidx.xr.compose.spatial.Orbiter
+import androidx.xr.compose.spatial.OrbiterPosition
+import androidx.xr.scenecore.scene
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,6 +62,12 @@ fun JetnewsApp(appContainer: AppContainer, isBackEnabled: Boolean, initialBackSt
         windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
     }
 
+    // On Android XR devices (headsets and wired glasses), request Full Space to enable spatial UI
+    val xrSession = LocalSession.current
+    LaunchedEffect(xrSession) {
+        xrSession?.scene?.requestFullSpace()
+    }
+
     JetnewsTheme {
         val sizeAwareDrawerState = rememberSizeAwareDrawerState(isExpandedScreen)
 
@@ -73,8 +85,13 @@ fun JetnewsApp(appContainer: AppContainer, isBackEnabled: Boolean, initialBackSt
             // Only enable opening the drawer via gestures if the screen is not expanded
             gesturesEnabled = !isExpandedScreen,
         ) {
-            Row {
-                if (isExpandedScreen) {
+            val isSpatialUiEnabled = LocalSpatialCapabilities.current.isSpatialUiEnabled
+            if (isSpatialUiEnabled) {
+                // In spatial environments (e.g. Android XR headsets), provide the navigation rail as an Orbiter
+                // attached to the main window/panel so that users can navigate comfortably.
+                Orbiter(
+                    position = OrbiterPosition.TopStart(),
+                ) {
                     AppNavRail(
                         currentTopLevelKey = navigationState.topLevelKey,
                         navigationItems = NAVIGATION_ITEMS,
@@ -90,6 +107,25 @@ fun JetnewsApp(appContainer: AppContainer, isBackEnabled: Boolean, initialBackSt
                     isBackEnabled = isBackEnabled,
                     openDrawer = { coroutineScope.launch { sizeAwareDrawerState.open() } },
                 )
+            } else {
+                Row {
+                    if (isExpandedScreen) {
+                        AppNavRail(
+                            currentTopLevelKey = navigationState.topLevelKey,
+                            navigationItems = NAVIGATION_ITEMS,
+                            navigate = { navKey -> navigator.navigate(navKey) },
+                        )
+                    }
+                    JetnewsNavDisplay(
+                        navigationState = navigationState,
+                        navigator = navigator,
+                        appContainer = appContainer,
+                        onBack = navigator::goUp,
+                        isExpandedScreen = isExpandedScreen,
+                        isBackEnabled = isBackEnabled,
+                        openDrawer = { coroutineScope.launch { sizeAwareDrawerState.open() } },
+                    )
+                }
             }
         }
     }
