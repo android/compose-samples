@@ -200,4 +200,49 @@ class MockEpisodePlayerTest {
         assertEquals(0, mockEpisodePlayer.playerState.value.timeElapsed.toMillis())
         assertEquals(testEpisodes[0], mockEpisodePlayer.currentEpisode)
     }
+
+    @Test
+    fun playList_deduplicatesAllPlayedEpisodesAndDoesNotSelfDuplicateCurrent() = runTest(testDispatcher) {
+        testEpisodes.forEach { mockEpisodePlayer.addToQueue(it) }
+        mockEpisodePlayer.currentEpisode = testEpisodes[0]
+
+        mockEpisodePlayer.play(testEpisodes)
+        advanceTimeBy(100)
+
+        assertEquals(testEpisodes[0], mockEpisodePlayer.currentEpisode)
+        assertEquals(listOf(testEpisodes[1], testEpisodes[2]), mockEpisodePlayer.playerState.value.queue)
+        mockEpisodePlayer.stop()
+    }
+
+    @Test
+    fun playList_deduplicatesIncomingDuplicatesAndPreservedCurrentAlreadyInQueue() = runTest(testDispatcher) {
+        // Duplicate items in incoming playerEpisodes list.
+        mockEpisodePlayer.play(listOf(testEpisodes[0], testEpisodes[0], testEpisodes[1]))
+        advanceTimeBy(100)
+        assertEquals(testEpisodes[0], mockEpisodePlayer.currentEpisode)
+        assertEquals(listOf(testEpisodes[1]), mockEpisodePlayer.playerState.value.queue)
+        mockEpisodePlayer.stop()
+
+        // Currently playing episode already present in queue before play(listOf(other)).
+        mockEpisodePlayer.addToQueue(testEpisodes[0])
+        mockEpisodePlayer.play(listOf(testEpisodes[2]))
+        advanceTimeBy(100)
+        assertEquals(testEpisodes[2], mockEpisodePlayer.currentEpisode)
+        assertEquals(
+            listOf(testEpisodes[0], testEpisodes[1]),
+            mockEpisodePlayer.playerState.value.queue,
+        )
+        mockEpisodePlayer.stop()
+    }
+
+    @Test
+    fun playEmptyList_preservesExistingQueue() = runTest(testDispatcher) {
+        testEpisodes.forEach { mockEpisodePlayer.addToQueue(it) }
+        advanceTimeBy(100)
+
+        mockEpisodePlayer.play(emptyList())
+        advanceTimeBy(100)
+
+        assertEquals(testEpisodes, mockEpisodePlayer.playerState.value.queue)
+    }
 }

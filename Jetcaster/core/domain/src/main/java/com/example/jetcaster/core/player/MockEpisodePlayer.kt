@@ -116,28 +116,26 @@ class MockEpisodePlayer(private val mainDispatcher: CoroutineDispatcher) : Episo
     }
 
     override fun play(playerEpisodes: List<PlayerEpisode>) {
+        if (playerEpisodes.isEmpty()) {
+            return
+        }
         if (isPlaying.value) {
             pause()
         }
 
-        // Keep the currently playing episode in the queue
+        // Deduplicate incoming episodes, keep the currently playing episode unless already
+        // in dedupIncoming, and filter both out of the remaining queue to avoid duplicates.
+        val dedupIncoming = playerEpisodes.distinct()
         val playingEpisode = _currentEpisode.value
-        var previousList: List<PlayerEpisode> = emptyList()
-        queue.update { queue ->
-            playerEpisodes.map { episode ->
-                if (queue.contains(episode)) {
-                    val mutableList = queue.toMutableList()
-                    mutableList.remove(episode)
-                    previousList = mutableList
-                } else {
-                    previousList = queue
-                }
-            }
-            if (playingEpisode != null) {
-                playerEpisodes + listOf(playingEpisode) + previousList
+        val preservedCurrent =
+            if (playingEpisode != null && playingEpisode !in dedupIncoming) {
+                listOf(playingEpisode)
             } else {
-                playerEpisodes + previousList
+                emptyList()
             }
+        val prefixSet = (dedupIncoming + preservedCurrent).toSet()
+        queue.update { currentQueue ->
+            dedupIncoming + preservedCurrent + currentQueue.filterNot { it in prefixSet }
         }
 
         next()

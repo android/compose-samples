@@ -53,7 +53,7 @@ class QueueViewModel @Inject constructor(private val episodePlayer: EpisodePlaye
     }
 
     fun onPlayEpisodes(episodes: List<PlayerEpisode>) {
-        episodePlayer.currentEpisode = episodes[0]
+        if (episodes.isEmpty()) return
         episodePlayer.play(episodes)
     }
 
