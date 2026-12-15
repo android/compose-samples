@@ -18,6 +18,7 @@
 
 package com.example.jetcaster.ui.player
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -153,9 +154,12 @@ private fun PlayerScreen(
     playerControlActions: PlayerControlActions,
     modifier: Modifier = Modifier,
 ) {
+    val activity = LocalActivity.current
     DisposableEffect(Unit) {
         onDispose {
-            onStop()
+            if (activity?.isChangingConfigurations != true) {
+                onStop()
+            }
         }
     }
 
