@@ -78,7 +78,10 @@ import com.example.jetcaster.ui.preview.WearPreviewEpisodes
         placeholderState = placeholderState,
         onPlayEpisodes = queueViewModel::onPlayEpisodes,
         modifier = modifier,
-        onEpisodeItemClick = onEpisodeItemClick,
+        onEpisodeItemClick = { episode ->
+            queueViewModel.onPlayEpisode(episode)
+            onEpisodeItemClick(episode)
+        },
         onDeleteQueueEpisodes = queueViewModel::onDeleteQueueEpisodes,
         onDismiss = onDismiss,
     )
