@@ -58,8 +58,7 @@ class LatestEpisodeViewModel @Inject constructor(
     }
 
     fun onPlayEpisode(episode: PlayerEpisode) {
-        episodePlayer.currentEpisode = episode
-        episodePlayer.play()
+        episodePlayer.play(episode)
     }
 }
 

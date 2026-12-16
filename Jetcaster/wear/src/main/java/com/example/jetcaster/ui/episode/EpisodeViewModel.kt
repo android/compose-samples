@@ -90,8 +90,7 @@ class EpisodeViewModel @Inject constructor(
         )
 
     fun onPlayEpisode(episode: PlayerEpisode) {
-        episodePlayer.currentEpisode = episode
-        episodePlayer.play()
+        episodePlayer.play(episode)
     }
     fun addToQueue(episode: PlayerEpisode) {
         episodePlayer.addToQueue(episode)
